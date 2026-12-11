@@ -1,0 +1,6 @@
+__pycache__/
+.cache/
+*.class
+dist/
+regions.ocbf
+*.ipa
