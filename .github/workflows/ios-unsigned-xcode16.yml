@@ -67,6 +67,11 @@ jobs:
           file.write_text(source.replace(remote, 'distributionUrl=' + local))
           PY
           printf '\norg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\norg.gradle.workers.max=2\n' >> android/gradle.properties
+          mkdir -p ios/Resources/Shipped
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 \
+            https://builder.osmand.net/basemap/regions.ocbf \
+            -o ios/Resources/Shipped/regions.ocbf
+          test "$(stat -f %z ios/Resources/Shipped/regions.ocbf)" -gt 1000000
           # The runner includes iOS 18.5 for Xcode 16.4, unlike Xcode 16.0.
           df -h .
           # The upstream prebuilt Qt archive contains absolute paths from this workspace name.
