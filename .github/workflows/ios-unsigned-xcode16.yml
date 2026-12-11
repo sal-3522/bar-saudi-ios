@@ -36,6 +36,7 @@ jobs:
         shell: bash
         env:
           DOWNLOAD_PREBUILT_QT_FILES: "true"
+          NOT_BUILD_QT_IOS_IF_PRESENT: "1"
           QT_MAC_SDK_NO_VERSION_CHECK: "1"
         run: |
           set -euo pipefail
