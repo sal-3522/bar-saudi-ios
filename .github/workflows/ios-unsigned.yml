@@ -51,6 +51,20 @@ jobs:
           echo "$(dirname "$cmake_bin")" >> "$GITHUB_PATH"
           cmake --version
           xcodebuild -version
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 \
+            https://services.gradle.org/distributions/gradle-8.11.1-bin.zip \
+            -o "$RUNNER_TEMP/gradle-8.11.1-bin.zip"
+          unzip -tq "$RUNNER_TEMP/gradle-8.11.1-bin.zip"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          file = Path('android/gradle/wrapper/gradle-wrapper.properties')
+          source = file.read_text()
+          remote = r'distributionUrl=https\://services.gradle.org/distributions/gradle-8.11.1-bin.zip'
+          assert remote in source, 'Unexpected Gradle wrapper version'
+          local = Path(os.environ['RUNNER_TEMP'], 'gradle-8.11.1-bin.zip').as_uri()
+          file.write_text(source.replace(remote, 'distributionUrl=' + local))
+          PY
           df -h .
           # The upstream prebuilt Qt archive contains absolute paths from this workspace name.
           mkdir -p /Users/runner/work/OsmAnd-iOS
