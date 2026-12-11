@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from tools.pack_iphone_ipa import FAVORITES, MAP_SOURCE, TRACK_SOURCE, pack
+from tools.pack_iphone_ipa import FAVORITES, MAP_SOURCE, ROUTING_SOURCE, TRACK_SOURCE, pack
 
 
 class PackIpaTest(unittest.TestCase):
@@ -24,6 +24,7 @@ class PackIpaTest(unittest.TestCase):
                 prefix = "Payload/BarSaudi.app/BarSaudiOffline/"
                 self.assertEqual(archive.read(prefix + "Saudi-arabia_asia_2.obf"), b"test-map")
                 self.assertEqual(archive.read(prefix + TRACK_SOURCE), b"test-track")
+                self.assertIn(b'routingProfile name="bar_saudi"', archive.read(prefix + ROUTING_SOURCE))
                 self.assertEqual(archive.read(prefix + "map-version.txt"), b"2026-12-01\n")
                 self.assertEqual(len([name for name in archive.namelist() if name.startswith(prefix + "favorites/")]), 13)
 

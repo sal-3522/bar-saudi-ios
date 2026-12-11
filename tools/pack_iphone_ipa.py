@@ -11,7 +11,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 MAP_SOURCE = "Saudi-arabia_asia.obf"
 TRACK_SOURCE = "tracks/Saudi Desert Roads.gpx"
+ROUTING_SOURCE = "routing/bar-saudi.xml"
 FAVORITES = tuple(f"favorites-{number:02}.gpx" for number in range(1, 14))
+ROUTING_FILE = Path(__file__).resolve().parents[1] / "ios" / "bar-saudi.xml"
 
 
 def stream_member(source, target, name, destination):
@@ -54,6 +56,7 @@ def pack(ipa_path, atlas_path, output_path, map_version):
                 base = app_root + "BarSaudiOffline/"
                 map_hash = stream_member(atlas, output, MAP_SOURCE, base + "Saudi-arabia_asia_2.obf")
                 stream_member(atlas, output, TRACK_SOURCE, base + TRACK_SOURCE)
+                output.writestr(base + ROUTING_SOURCE, ROUTING_FILE.read_bytes())
                 for name in FAVORITES:
                     stream_member(atlas, output, name, base + "favorites/" + name)
                 output.writestr(base + "map-version.txt", map_version + "\n")

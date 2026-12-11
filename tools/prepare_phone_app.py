@@ -149,6 +149,30 @@ MAP_REFRESH = '''- (void)barCheckForSaudiMapUpdate
 '''
 
 
+ROUTING_PRELOAD = '''    NSString *routingSource = [NSBundle.mainBundle pathForResource:@"bar-saudi"
+        ofType:@"xml" inDirectory:@"BarSaudiOffline/routing"];
+    if (routingSource)
+    {
+        NSFileManager *manager = NSFileManager.defaultManager;
+        NSString *routingDir = [self.documentsPath stringByAppendingPathComponent:ROUTING_PROFILES_DIR];
+        NSString *routingTarget = [routingDir stringByAppendingPathComponent:@"bar-saudi.xml"];
+        NSError *routingError = nil;
+        BOOL ready = [manager fileExistsAtPath:routingTarget];
+        if (!ready && [manager createDirectoryAtPath:routingDir withIntermediateDirectories:YES
+            attributes:nil error:&routingError])
+            ready = [manager copyItemAtPath:routingSource toPath:routingTarget error:&routingError];
+        if (ready && ![NSUserDefaults.standardUserDefaults boolForKey:@"BarSaudiRoutingV1"])
+        {
+            [OAApplicationMode.CAR setRoutingProfile:@"bar-saudi.xml/bar_saudi"];
+            [OAAppSettings.sharedManager setApplicationModePref:OAApplicationMode.CAR];
+            [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"BarSaudiRoutingV1"];
+        }
+        if (!ready) NSLog(@"Bar Saudi: could not preload routing profile: %@", routingError);
+    }
+    else NSLog(@"Bar Saudi: routing profile missing from app bundle");
+    [self loadRoutingFiles];'''
+
+
 BAR_FEATURES = '''@interface BarTrackParser : NSObject <NSXMLParserDelegate>
 @property (nonatomic) NSMutableArray<NSArray<NSValue *> *> *paths;
 @property (nonatomic) NSMutableArray<NSValue *> *currentPath;
@@ -498,6 +522,7 @@ def prepare(checkout, bundle_id):
                        '    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{\n'
                        '        [self barCheckForSaudiMapUpdate];\n'
                        '        [BarPlacesUpdater checkAtPath:self.favoritesPath];\n    });')
+    app = replace_once(app, '    [self loadRoutingFiles];', ROUTING_PRELOAD)
     hud = (checkout / HUD).read_text(encoding="utf-8")
     hud = replace_once(hud, '#import "OARootViewController.h"', '#import "OARootViewController.h"\n#import "OAPluginsHelper.h"\n#import "OAMonitoringPlugin.h"')
     hud = replace_once(hud, '#import "OAPluginsHelper.h"', '#import "OAPluginsHelper.h"\n#import "OAFavoritesHelper.h"\n#import "OAFavoriteItem.h"\n#import <MapKit/MapKit.h>')

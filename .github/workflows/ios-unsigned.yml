@@ -6,7 +6,7 @@ on:
 jobs:
   build:
     runs-on: macos-26-intel
-    timeout-minutes: 90
+    timeout-minutes: 240
     steps:
       - name: Checkout Bar Saudi code only
         uses: actions/checkout@v4
@@ -49,7 +49,14 @@ jobs:
           cmake --version
           xcodebuild -version
           df -h .
-          if ! ./ios/prepare.sh > "$RUNNER_TEMP/prepare.log" 2>&1; then
+          ./ios/prepare.sh > "$RUNNER_TEMP/prepare.log" 2>&1 &
+          prepare_pid=$!
+          while kill -0 "$prepare_pid" 2>/dev/null; do
+            sleep 60
+            printf 'Prepare progress at %s: ' "$(date -u +%H:%M:%S)"
+            tail -n 1 "$RUNNER_TEMP/prepare.log" || true
+          done
+          if ! wait "$prepare_pid"; then
             grep -iE '(^| )error:|CMake Error|Failed to|fatal error' "$RUNNER_TEMP/prepare.log" | tail -n 50 || true
             tail -n 90 "$RUNNER_TEMP/prepare.log"
             exit 1
@@ -58,13 +65,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild -project baked/fat-ios-clang.xcode/OsmAnd_projects.xcodeproj -target ZERO_CHECK -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build
-          xcodebuild -project baked/fat-ios-clang.xcode/OsmAnd_projects.xcodeproj -target OsmAndCore_static_standalone -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -project baked/fat-ios-clang.xcode/OsmAnd_projects.xcodeproj -target ZERO_CHECK -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -project baked/fat-ios-clang.xcode/OsmAnd_projects.xcodeproj -target OsmAndCore_static_standalone -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build
       - name: Build unsigned iPhone app
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild -workspace ios/OsmAnd.xcworkspace \
+          xcodebuild -quiet -workspace ios/OsmAnd.xcworkspace \
             -scheme 'OsmAnd Maps Release' -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/BarSaudiDerivedData" \
