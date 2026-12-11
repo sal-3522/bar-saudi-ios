@@ -32,15 +32,19 @@ PRELOAD = '''    NSUserDefaults *barDefaults = NSUserDefaults.standardUserDefaul
         NSURL *seed = [NSBundle.mainBundle URLForResource:@"favorites" withExtension:nil inDirectory:@"BarSaudiOffline"];
         NSError *readError = nil;
         NSArray<NSURL *> *files = seed ? [manager contentsOfDirectoryAtURL:seed includingPropertiesForKeys:nil options:0 error:&readError] : nil;
+        NSArray<NSString *> *regions = @[@"الرياض", @"القصيم", @"مكة المكرمة", @"حائل", @"الحدود الشمالية",
+            @"المدينة المنورة", @"عسير", @"الباحة", @"تبوك", @"الجوف", @"نجران", @"الشرقية", @"جازان"];
         BOOL finished = files.count == 13;
         for (NSURL *file in files)
         {
-            if (![file.pathExtension isEqualToString:@"gpx"])
+            NSString *name = file.lastPathComponent;
+            NSInteger index = [[name.stringByDeletingPathExtension stringByReplacingOccurrencesOfString:@"favorites-" withString:@""] integerValue];
+            if (![file.pathExtension isEqualToString:@"gpx"] || ![name hasPrefix:@"favorites-"] || index < 1 || index > regions.count)
             {
                 finished = NO;
                 continue;
             }
-            NSString *destination = [self.favoritesPath stringByAppendingPathComponent:file.lastPathComponent];
+            NSString *destination = [self favoritesStorageFilename:[@"بر " stringByAppendingString:regions[index - 1]]];
             if ([manager fileExistsAtPath:destination])
                 continue;
             NSError *copyError = nil;
@@ -306,7 +310,7 @@ TRIP_MENU = '''- (IBAction) onOptionsMenuButtonClicked:(id)sender
             UIAlertController *needLocation = [UIAlertController alertControllerWithTitle:@"نحتاج موقعك"
                 message:@"فعّل الموقع الدقيق ثم افتح الاقتراحات مرة ثانية." preferredStyle:UIAlertControllerStyleAlert];
             [needLocation addAction:[UIAlertAction actionWithTitle:@"تم" style:UIAlertActionStyleCancel handler:nil]];
-            [root presentViewController:needLocation animated:YES completion:nil];
+            dispatch_async(dispatch_get_main_queue(), ^{ [root presentViewController:needLocation animated:YES completion:nil]; });
             return;
         }
         NSArray<OAFavoriteItem *> *allPlaces = [OAFavoritesHelper getFavoriteItems];
@@ -327,11 +331,17 @@ TRIP_MENU = '''- (IBAction) onOptionsMenuButtonClicked:(id)sender
             }];
             NSMutableArray<NSDictionary *> *chosen = [NSMutableArray array];
             NSMutableDictionary<NSString *, NSNumber *> *counts = [NSMutableDictionary dictionary];
+            NSMutableSet<NSString *> *seen = [NSMutableSet set];
             for (NSDictionary *place in nearby)
             {
                 NSString *kind = place[@"kind"];
+                OAFavoriteItem *item = place[@"item"];
+                NSString *key = [NSString stringWithFormat:@"%@|%.3f|%.3f", [item getName],
+                    [item getLatitude], [item getLongitude]];
+                if ([seen containsObject:key]) continue;
                 if (counts[kind].integerValue >= 2) continue;
                 [chosen addObject:place];
+                [seen addObject:key];
                 counts[kind] = @(counts[kind].integerValue + 1);
                 if (chosen.count == 8) break;
             }
@@ -358,7 +368,7 @@ TRIP_MENU = '''- (IBAction) onOptionsMenuButtonClicked:(id)sender
         BarSatelliteController *satellite = [[BarSatelliteController alloc] initWithLocation:self->_app.locationServices.lastKnownLocation];
         UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:satellite];
         navigation.modalPresentationStyle = UIModalPresentationFullScreen;
-        [root presentViewController:navigation animated:YES completion:nil];
+        dispatch_async(dispatch_get_main_queue(), ^{ [root presentViewController:navigation animated:YES completion:nil]; });
     }]];
     [menu addAction:[UIAlertAction actionWithTitle:@"الأماكن البرّية" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         dispatch_async(dispatch_get_main_queue(), ^{ [places openFavorites]; });

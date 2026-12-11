@@ -9,8 +9,8 @@ def objc_string(value):
 
 def source():
     entries = ",\n        ".join(
-        "@{ @\"region\": %s, @\"id\": %s, @\"file\": @\"favorites-%02d.gpx\" }"
-        % (objc_string(region), objc_string(map_id), number)
+        "@{ @\"region\": %s, @\"id\": %s, @\"file\": %s, @\"bundleFile\": @\"favorites-%02d.gpx\" }"
+        % (objc_string(region), objc_string(map_id), objc_string("favorites-بر " + region + ".gpx"), number)
         for number, (region, map_id) in enumerate(REGIONS.items(), 1)
     )
     return SOURCE.replace("__SOURCES__", entries)
@@ -148,7 +148,7 @@ static NSString *BarDigest(NSData *data)
     NSString *knownDigest = [defaults stringForKey:digestKey];
     if (!knownDigest)
     {
-        NSString *seed = [NSBundle.mainBundle pathForResource:entry[@"file"].stringByDeletingPathExtension
+        NSString *seed = [NSBundle.mainBundle pathForResource:entry[@"bundleFile"].stringByDeletingPathExtension
             ofType:@"gpx" inDirectory:@"BarSaudiOffline/favorites"];
         if ([BarDigest([NSData dataWithContentsOfFile:seed]) isEqualToString:BarDigest(current)])
         { knownDigest = BarDigest(current); [defaults setObject:knownDigest forKey:digestKey]; }
