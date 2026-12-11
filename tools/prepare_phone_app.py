@@ -64,6 +64,8 @@ PRELOAD = '''    NSUserDefaults *barDefaults = NSUserDefaults.standardUserDefaul
             if (![NSFileManager.defaultManager copyItemAtPath:sourceTrack toPath:destination error:&trackError])
                 NSLog(@"Bar Saudi: could not preload desert roads: %@", trackError);
         }
+        if ([NSFileManager.defaultManager fileExistsAtPath:destination])
+            [settings.mapSettingVisibleGpx addUnique:@"Saudi Desert Roads.gpx"];
     }
     [OAFavoritesHelper initFavorites];'''
 
