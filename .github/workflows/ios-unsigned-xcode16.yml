@@ -66,6 +66,7 @@ jobs:
           local = Path(os.environ['RUNNER_TEMP'], 'gradle-8.11.1-bin.zip').as_uri()
           file.write_text(source.replace(remote, 'distributionUrl=' + local))
           PY
+          printf '\norg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\norg.gradle.workers.max=2\n' >> android/gradle.properties
           # The runner includes iOS 18.5 for Xcode 16.4, unlike Xcode 16.0.
           df -h .
           # The upstream prebuilt Qt archive contains absolute paths from this workspace name.
