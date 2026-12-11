@@ -38,7 +38,8 @@ jobs:
           DOWNLOAD_PREBUILT_QT_FILES: "true"
         run: |
           set -euo pipefail
-          brew install wget svn
+          command -v wget
+          wget --version
           curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-macos10.10-universal.tar.gz \
             -o "$RUNNER_TEMP/cmake-3.31.12.tgz"
           tar -xzf "$RUNNER_TEMP/cmake-3.31.12.tgz" -C "$RUNNER_TEMP"
