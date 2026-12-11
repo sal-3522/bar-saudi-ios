@@ -36,6 +36,7 @@ jobs:
         shell: bash
         env:
           DOWNLOAD_PREBUILT_QT_FILES: "true"
+          QT_MAC_SDK_NO_VERSION_CHECK: "1"
         run: |
           set -euo pipefail
           command -v wget
@@ -54,6 +55,7 @@ jobs:
           mkdir -p /Users/runner/work/OsmAnd-iOS
           ln -s "$GITHUB_WORKSPACE" /Users/runner/work/OsmAnd-iOS/OsmAnd-iOS
           test -f /Users/runner/work/OsmAnd-iOS/OsmAnd-iOS/ios/prepare.sh
+          sudo ln -s /Applications/Xcode.app /Applications/Xcode_15.0.1.app
           ./ios/prepare.sh > "$RUNNER_TEMP/prepare.log" 2>&1 &
           prepare_pid=$!
           while kill -0 "$prepare_pid" 2>/dev/null; do
