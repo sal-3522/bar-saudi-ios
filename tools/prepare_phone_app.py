@@ -14,6 +14,8 @@ PROJECT = Path("OsmAnd.xcodeproj/project.pbxproj")
 APP = Path("Sources/AppHost/OsmAndAppImpl.mm")
 HUD = Path("Sources/Controllers/Map/OAMapHudViewController.mm")
 ROUTE = Path("Sources/Router/OARouteProvider.mm")
+CRASH_PROMPT = Path("Sources/Services/CrashDiagnostics/OACrashReportPromptViewController.swift")
+PLAN_TOOLBARS = Path("Sources/Controllers/PlanRoute/PlanRouteToolbarsView.swift")
 INFO = Path("Resources/OsmAnd-Info.plist")
 ENTITLEMENTS = Path("OsmAnd Maps.entitlements")
 ICON = Path("Resources/Images.xcassets/BarSaudi.appiconset")
@@ -506,7 +508,7 @@ def prepare(checkout, bundle_id):
     git = ["git", "-C", str(checkout)]
     if subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip() != IOS_REV:
         raise ValueError(f"Use the pinned OsmAnd iOS revision {IOS_REV}")
-    managed = [PROJECT, APP, HUD, ROUTE, INFO, ENTITLEMENTS, ICON]
+    managed = [PROJECT, APP, HUD, ROUTE, CRASH_PROMPT, PLAN_TOOLBARS, INFO, ENTITLEMENTS, ICON]
     if subprocess.check_output([*git, "status", "--porcelain", "--", *managed]) or (checkout / ICON).exists():
         raise ValueError("Use a clean copy of the managed OsmAnd source files")
 
@@ -532,8 +534,26 @@ def prepare(checkout, bundle_id):
     self.sidePanelController.recognizesPanGesture = YES;
     [self.sidePanelController showLeftPanelAnimated:YES];
 }''', TRIP_MENU)
+    crash_prompt = replace_once((checkout / CRASH_PROMPT).read_text(encoding="utf-8"),
+        '''    @available(iOS 27.1, *)
+    override var preferredVerticalBarBehavior: UIVerticalBarBehavior {
+        .disabled
+    }
+
+''', "")
+    plan_toolbars = replace_once((checkout / PLAN_TOOLBARS).read_text(encoding="utf-8"),
+        '''        if #available(iOS 27.1, *) {
+            addInteraction(UIHingeInteraction { [weak self] _, update in
+                guard let self else { return }
+                hasHinge = update.hinge != nil
+                updateBackgroundLayers()
+            })
+        }
+''', "")
     files = {
         APP: app.encode("utf-8"), HUD: hud.encode("utf-8"),
+        CRASH_PROMPT: crash_prompt.encode("utf-8"),
+        PLAN_TOOLBARS: plan_toolbars.encode("utf-8"),
         PROJECT: patch_project((checkout / PROJECT).read_text(encoding="utf-8"), bundle_id).encode("utf-8"),
         ROUTE: patch_route((checkout / ROUTE).read_text(encoding="utf-8")).encode("utf-8"),
         INFO: patch_info((checkout / INFO).read_bytes()), ENTITLEMENTS: plistlib.dumps({}),
