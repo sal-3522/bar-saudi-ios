@@ -50,6 +50,10 @@ jobs:
           cmake --version
           xcodebuild -version
           df -h .
+          # The upstream prebuilt Qt archive contains absolute paths from this workspace name.
+          mkdir -p /Users/runner/work/OsmAnd-iOS
+          ln -s "$GITHUB_WORKSPACE" /Users/runner/work/OsmAnd-iOS/OsmAnd-iOS
+          test -f /Users/runner/work/OsmAnd-iOS/OsmAnd-iOS/ios/prepare.sh
           ./ios/prepare.sh > "$RUNNER_TEMP/prepare.log" 2>&1 &
           prepare_pid=$!
           while kill -0 "$prepare_pid" 2>/dev/null; do
