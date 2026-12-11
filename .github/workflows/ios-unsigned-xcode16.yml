@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           command -v wget
           wget --version
-          sudo xcode-select -switch /Applications/Xcode_16.0.app
+          sudo xcode-select -switch /Applications/Xcode_16.4.app
           curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-macos10.10-universal.tar.gz \
             -o "$RUNNER_TEMP/cmake-3.31.12.tgz"
           tar -xzf "$RUNNER_TEMP/cmake-3.31.12.tgz" -C "$RUNNER_TEMP"
@@ -52,14 +52,13 @@ jobs:
           echo "$(dirname "$cmake_bin")" >> "$GITHUB_PATH"
           cmake --version
           xcodebuild -version
-          # This runner image has Xcode 16.0 but omits its iOS 18 platform component.
-          sudo xcodebuild -downloadPlatform iOS
+          # The runner includes iOS 18.5 for Xcode 16.4, unlike Xcode 16.0.
           df -h .
           # The upstream prebuilt Qt archive contains absolute paths from this workspace name.
           mkdir -p /Users/runner/work/OsmAnd-iOS
           ln -s "$GITHUB_WORKSPACE" /Users/runner/work/OsmAnd-iOS/OsmAnd-iOS
           test -f /Users/runner/work/OsmAnd-iOS/OsmAnd-iOS/ios/prepare.sh
-          sudo ln -s /Applications/Xcode_16.0.app /Applications/Xcode_15.0.1.app
+          sudo ln -s /Applications/Xcode_16.4.app /Applications/Xcode_15.0.1.app
           ./ios/prepare.sh > "$RUNNER_TEMP/prepare.log" 2>&1 &
           prepare_pid=$!
           while kill -0 "$prepare_pid" 2>/dev/null; do
