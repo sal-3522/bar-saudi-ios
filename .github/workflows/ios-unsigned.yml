@@ -38,10 +38,22 @@ jobs:
           DOWNLOAD_PREBUILT_QT_FILES: "true"
         run: |
           set -euo pipefail
-          brew install wget svn cmake
+          brew install wget svn
+          curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-macos10.10-universal.tar.gz \
+            -o "$RUNNER_TEMP/cmake-3.31.12.tgz"
+          tar -xzf "$RUNNER_TEMP/cmake-3.31.12.tgz" -C "$RUNNER_TEMP"
+          cmake_bin="$(find "$RUNNER_TEMP" -path '*/bin/cmake' -type f -print -quit)"
+          test -x "$cmake_bin"
+          export PATH="$(dirname "$cmake_bin"):$PATH"
+          echo "$(dirname "$cmake_bin")" >> "$GITHUB_PATH"
+          cmake --version
           xcodebuild -version
           df -h .
-          ./ios/prepare.sh
+          if ! ./ios/prepare.sh > "$RUNNER_TEMP/prepare.log" 2>&1; then
+            grep -iE '(^| )error:|CMake Error|Failed to|fatal error' "$RUNNER_TEMP/prepare.log" | tail -n 50 || true
+            tail -n 90 "$RUNNER_TEMP/prepare.log"
+            exit 1
+          fi
       - name: Build OsmAnd core for iPhone
         shell: bash
         run: |
