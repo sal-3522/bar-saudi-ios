@@ -99,11 +99,38 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          result_bundle="$RUNNER_TEMP/BarSaudi.xcresult"
           xcodebuild -quiet -workspace ios/OsmAnd.xcworkspace \
             -scheme 'OsmAnd Maps Release' -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/BarSaudiDerivedData" \
-            CODE_SIGNING_ALLOWED=NO build
+            -resultBundlePath "$result_bundle" \
+            CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/app-build.log" 2>&1 &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            sleep 60
+            printf 'App build progress at %s: ' "$(date -u +%H:%M:%S)"
+            tail -n 1 "$RUNNER_TEMP/app-build.log" || true
+          done
+          if ! wait "$build_pid"; then
+            if [[ -d "$result_bundle" ]] &&
+                xcrun xcresulttool get build-results --path "$result_bundle" --compact \
+                  > "$RUNNER_TEMP/build-result.json"; then
+              python3 - "$RUNNER_TEMP/build-result.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          result = json.loads(Path(sys.argv[1]).read_text())
+          print('Xcode error count:', result.get('errorCount', 'unknown'))
+          for issue in result.get('errors', [])[:40]:
+              print(json.dumps(issue, ensure_ascii=False)[:3000])
+          PY
+            fi
+            grep -nE 'error:|fatal error:|[0-9]+ errors generated|ld:|Undefined symbols' \
+              "$RUNNER_TEMP/app-build.log" | tail -n 80 || true
+            tail -n 25 "$RUNNER_TEMP/app-build.log"
+            exit 1
+          fi
           mkdir -p Payload
           app_root="$RUNNER_TEMP/BarSaudiDerivedData/Build/Products/Release-iphoneos"
           mapfile -t apps < <(find "$app_root" -maxdepth 1 -type d -name '*.app')
