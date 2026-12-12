@@ -133,7 +133,10 @@ jobs:
           fi
           mkdir -p Payload
           app_root="$RUNNER_TEMP/BarSaudiDerivedData/Build/Products/Release-iphoneos"
-          mapfile -t apps < <(find "$app_root" -maxdepth 1 -type d -name '*.app')
+          apps=()
+          while IFS= read -r app; do
+            apps+=("$app")
+          done < <(find "$app_root" -maxdepth 1 -type d -name '*.app')
           if [[ "${#apps[@]}" -ne 1 ]]; then
             printf 'Expected one app bundle; found %s\n' "${#apps[@]}" >&2
             exit 1
