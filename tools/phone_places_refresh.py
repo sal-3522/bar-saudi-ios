@@ -203,7 +203,7 @@ static NSString *BarDigest(NSData *data)
             return;
         }
         NSError *replaceError = nil;
-        BOOL replaced = [[NSFileManager.defaultManager replaceItemAtURL:[NSURL fileURLWithPath:destination]
+        BOOL replaced = [NSFileManager.defaultManager replaceItemAtURL:[NSURL fileURLWithPath:destination]
             withItemAtURL:[NSURL fileURLWithPath:pending] backupItemName:nil options:0
             resultingItemURL:nil error:&replaceError];
         [NSFileManager.defaultManager removeItemAtPath:pending error:nil];
