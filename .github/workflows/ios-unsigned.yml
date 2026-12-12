@@ -5,8 +5,8 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26-intel
-    timeout-minutes: 240
+    runs-on: xcode-27
+    timeout-minutes: 360
     steps:
       - name: Checkout Bar Saudi code only
         uses: actions/checkout@v4
@@ -100,7 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           result_bundle="$RUNNER_TEMP/BarSaudi.xcresult"
-          xcodebuild -quiet -workspace ios/OsmAnd.xcworkspace \
+          xcodebuild -quiet -jobs 2 -workspace ios/OsmAnd.xcworkspace \
             -scheme 'OsmAnd Maps Release' -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/BarSaudiDerivedData" \
