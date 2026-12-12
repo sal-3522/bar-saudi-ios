@@ -16,6 +16,7 @@ HUD = Path("Sources/Controllers/Map/OAMapHudViewController.mm")
 ROUTE = Path("Sources/Router/OARouteProvider.mm")
 CRASH_PROMPT = Path("Sources/Services/CrashDiagnostics/OACrashReportPromptViewController.swift")
 PLAN_TOOLBARS = Path("Sources/Controllers/PlanRoute/PlanRouteToolbarsView.swift")
+MAP_VIEW = Path("Sources/Controllers/Map/OAMapViewController.mm")
 INFO = Path("Resources/OsmAnd-Info.plist")
 ENTITLEMENTS = Path("OsmAnd Maps.entitlements")
 ICON = Path("Resources/Images.xcassets/BarSaudi.appiconset")
@@ -508,7 +509,7 @@ def prepare(checkout, bundle_id):
     git = ["git", "-C", str(checkout)]
     if subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip() != IOS_REV:
         raise ValueError(f"Use the pinned OsmAnd iOS revision {IOS_REV}")
-    managed = [PROJECT, APP, HUD, ROUTE, CRASH_PROMPT, PLAN_TOOLBARS, INFO, ENTITLEMENTS, ICON]
+    managed = [PROJECT, APP, HUD, ROUTE, CRASH_PROMPT, PLAN_TOOLBARS, MAP_VIEW, INFO, ENTITLEMENTS, ICON]
     if subprocess.check_output([*git, "status", "--porcelain", "--", *managed]) or (checkout / ICON).exists():
         raise ValueError("Use a clean copy of the managed OsmAnd source files")
 
@@ -550,10 +551,16 @@ def prepare(checkout, bundle_id):
             })
         }
 ''', "")
+    map_view = (checkout / MAP_VIEW).read_text(encoding="utf-8")
+    unsupported_slope = "        elevationConfiguration.setSlopeAlgorithm(OsmAnd::ElevationConfiguration::SlopeAlgorithm::None);\n"
+    if map_view.count(unsupported_slope) != 2:
+        raise ValueError("Expected two unsupported terrain slope calls")
+    map_view = map_view.replace(unsupported_slope, "")
     files = {
         APP: app.encode("utf-8"), HUD: hud.encode("utf-8"),
         CRASH_PROMPT: crash_prompt.encode("utf-8"),
         PLAN_TOOLBARS: plan_toolbars.encode("utf-8"),
+        MAP_VIEW: map_view.encode("utf-8"),
         PROJECT: patch_project((checkout / PROJECT).read_text(encoding="utf-8"), bundle_id).encode("utf-8"),
         ROUTE: patch_route((checkout / ROUTE).read_text(encoding="utf-8")).encode("utf-8"),
         INFO: patch_info((checkout / INFO).read_bytes()), ENTITLEMENTS: plistlib.dumps({}),
