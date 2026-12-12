@@ -31,7 +31,7 @@ PRELOAD = '''    NSUserDefaults *barDefaults = NSUserDefaults.standardUserDefaul
     if (![barDefaults boolForKey:@"BarSaudiImportedPlacesV1"])
     {
         NSFileManager *manager = NSFileManager.defaultManager;
-        NSURL *seed = [NSBundle.mainBundle URLForResource:@"favorites" withExtension:nil inDirectory:@"BarSaudiOffline"];
+        NSURL *seed = [NSBundle.mainBundle URLForResource:@"favorites" withExtension:nil subdirectory:@"BarSaudiOffline"];
         NSError *readError = nil;
         NSArray<NSURL *> *files = seed ? [manager contentsOfDirectoryAtURL:seed includingPropertiesForKeys:nil options:0 error:&readError] : nil;
         NSArray<NSString *> *regions = @[@"الرياض", @"القصيم", @"مكة المكرمة", @"حائل", @"الحدود الشمالية",
@@ -101,7 +101,7 @@ MAP_PRELOAD = '''    NSString *sourceMap = [NSBundle.mainBundle pathForResource:
                 {
                     activated = [manager replaceItemAtURL:[NSURL fileURLWithPath:targetMap]
                         withItemAtURL:[NSURL fileURLWithPath:staging] backupItemName:nil options:0
-                        resultingItemURL:nil error:&replaceError] != nil;
+                        resultingItemURL:nil error:&replaceError];
                 }
                 else activated = [manager moveItemAtPath:staging toPath:targetMap error:&replaceError];
                 if (activated)
