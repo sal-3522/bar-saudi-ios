@@ -288,7 +288,7 @@ BAR_FEATURES = '''@interface BarTrackParser : NSObject <NSXMLParserDelegate>
         }
         if (!nearby) continue;
         NSUInteger count = path.count;
-        CLLocationCoordinate2D *coordinates = malloc(count * sizeof(CLLocationCoordinate2D));
+        CLLocationCoordinate2D *coordinates = (CLLocationCoordinate2D *)malloc(count * sizeof(CLLocationCoordinate2D));
         if (!coordinates) break;
         for (NSUInteger i = 0; i < count; i++) coordinates[i] = path[i].MKCoordinateValue;
         [_map addOverlay:[MKPolyline polylineWithCoordinates:coordinates count:count]];
